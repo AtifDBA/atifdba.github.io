@@ -1,0 +1,1134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bright DBA – ORACLE DBA Tips and Techniques</title>
+<link href="https://fonts.googleapis.com/css2?family=Open+Sans:ital,wght@0,300;0,400;0,600;0,700;1,400&family=Merriweather:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+<style>
+:root {
+  --yellow: #FFE600;
+  --yellow-dark: #e6cf00;
+  --black: #111111;
+  --white: #ffffff;
+  --gray-bg: #f5f5f5;
+  --gray-light: #ececec;
+  --gray-border: #d8d8d8;
+  --gray-mid: #888;
+  --gray-text: #444;
+  --link: #0066cc;
+  --link-hover: #003d99;
+  --red: #c0392b;
+  --green: #1a7a3a;
+  --orange: #e67e22;
+  --purple: #6d28d9;
+  --teal: #0e7490;
+  --nav-bg: #FFE600;
+  --nav-hover: #111;
+  --nav-hover-text: #FFE600;
+  --sans: 'Open Sans', Arial, sans-serif;
+  --serif: 'Merriweather', Georgia, serif;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+body { font-family: var(--sans); font-size: 14px; color: var(--black); background: var(--white); }
+
+a { color: var(--link); text-decoration: none; }
+a:hover { color: var(--link-hover); text-decoration: underline; }
+
+/* ── HERO BANNER ── */
+.hero-banner {
+  position: relative;
+  width: 100%; height: 140px;
+  background: linear-gradient(
+    135deg,
+    #0a0a1a 0%,
+    #1a0a2e 15%,
+    #3d1408 35%,
+    #8b2500 55%,
+    #d45a00 70%,
+    #f0a000 82%,
+    #ffd060 90%,
+    #fff4c0 100%
+  );
+  overflow: hidden; display: flex; align-items: center;
+  padding: 0 2rem;
+}
+
+/* Simulated sun rays */
+.hero-banner::before {
+  content: '';
+  position: absolute;
+  bottom: -10px; right: 25%;
+  width: 200px; height: 200px;
+  background: radial-gradient(circle, rgba(255,220,80,0.9) 0%, rgba(255,160,0,0.6) 30%, transparent 70%);
+  border-radius: 50%;
+}
+
+/* Silhouette hills */
+.hero-banner::after {
+  content: '';
+  position: absolute; bottom: 0; left: 0; right: 0; height: 55px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 55'%3E%3Cpath fill='%231a0a04' d='M0,55 L0,40 Q50,10 120,38 Q200,55 280,30 Q360,8 440,35 Q500,52 570,28 Q650,5 720,32 Q790,52 870,25 Q950,2 1030,30 Q1100,50 1200,20 L1200,55 Z'/%3E%3C/svg%3E") no-repeat bottom center / cover;
+}
+
+.hero-text { position: relative; z-index: 2; }
+.hero-title {
+  font-family: var(--serif);
+  font-size: 2.6rem; font-weight: 700;
+  color: var(--white);
+  text-shadow: 2px 2px 8px rgba(0,0,0,0.8);
+  text-decoration: underline;
+  line-height: 1.1;
+  cursor: pointer;
+}
+.hero-subtitle {
+  font-family: var(--serif);
+  font-size: 1rem; font-style: italic; font-weight: 400;
+  color: rgba(255,255,255,0.92);
+  text-shadow: 1px 1px 6px rgba(0,0,0,0.9);
+  margin-top: 4px;
+}
+
+/* ── NAVIGATION BAR ── */
+.nav-bar {
+  background: var(--yellow);
+  border-bottom: 2px solid #ccc;
+  position: sticky; top: 0; z-index: 500;
+  display: flex; align-items: stretch;
+  font-size: 0.82rem; font-weight: 600;
+  white-space: nowrap;
+  box-shadow: 0 2px 4px rgba(0,0,0,0.12);
+}
+
+.nav-item {
+  position: relative;
+  display: flex; align-items: center;
+}
+
+.nav-link {
+  display: flex; align-items: center; gap: 3px;
+  padding: 10px 13px;
+  color: var(--black); text-decoration: none;
+  cursor: pointer; transition: background 0.15s, color 0.15s;
+  font-family: var(--sans);
+  border-right: 1px solid rgba(0,0,0,0.08);
+}
+.nav-link:hover, .nav-link.active {
+  background: var(--black); color: var(--yellow);
+  text-decoration: none;
+}
+.nav-link .arrow { font-size: 0.65rem; margin-left: 2px; opacity: 0.7; }
+
+/* Dropdown */
+.dropdown {
+  display: none; position: absolute; top: 100%; left: 0;
+  background: var(--white); border: 1px solid var(--gray-border);
+  box-shadow: 0 4px 16px rgba(0,0,0,0.15);
+  min-width: 240px; z-index: 1000;
+}
+.nav-item:hover .dropdown { display: block; }
+
+.dropdown a {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 8px 14px; font-size: 0.8rem; font-weight: 400;
+  color: var(--gray-text); border-bottom: 1px solid var(--gray-light);
+  transition: background 0.12s;
+}
+.dropdown a:hover { background: var(--gray-bg); color: var(--black); text-decoration: none; }
+.dropdown .has-sub::after { content: '▶'; font-size: 0.6rem; opacity: 0.5; }
+
+/* Sub-dropdown */
+.sub-dropdown { position: relative; }
+.sub-dropdown > .dropdown { left: 100%; top: 0; display: none; }
+.sub-dropdown:hover > .dropdown { display: block; }
+
+/* Search icon */
+.nav-search {
+  margin-left: auto;
+  display: flex; align-items: center;
+  padding: 0 14px; cursor: pointer;
+  border-left: 1px solid rgba(0,0,0,0.1);
+  font-size: 1rem; transition: background 0.15s;
+}
+.nav-search:hover { background: var(--black); color: var(--yellow); }
+
+/* Search overlay */
+.search-overlay {
+  display: none; position: fixed; inset: 0;
+  background: rgba(0,0,0,0.6); z-index: 9999;
+  align-items: flex-start; justify-content: center;
+  padding-top: 100px;
+}
+.search-overlay.open { display: flex; }
+.search-box {
+  background: var(--white); width: 520px; max-width: 95vw;
+  border-radius: 3px; overflow: hidden;
+  box-shadow: 0 12px 40px rgba(0,0,0,0.3);
+}
+.search-box input {
+  width: 100%; padding: 16px 20px;
+  font-size: 1.05rem; font-family: var(--sans);
+  border: none; outline: none; color: var(--black);
+  border-bottom: 2px solid var(--yellow);
+}
+.search-results { max-height: 380px; overflow-y: auto; }
+.search-result-item {
+  padding: 10px 16px; border-bottom: 1px solid var(--gray-light);
+  cursor: pointer; transition: background 0.1s;
+}
+.search-result-item:hover { background: var(--gray-bg); }
+.search-result-item h4 { font-size: 0.88rem; font-weight: 600; color: var(--black); margin-bottom: 2px; }
+.search-result-item p { font-size: 0.78rem; color: var(--gray-mid); }
+.search-no { padding: 20px; text-align: center; color: var(--gray-mid); font-size: 0.85rem; }
+
+/* ── LAYOUT ── */
+.site-wrap {
+  max-width: 1200px; margin: 0 auto;
+  display: grid; grid-template-columns: 1fr 280px;
+  gap: 0; padding: 20px 16px;
+}
+
+/* ── BREADCRUMB ── */
+.breadcrumb {
+  font-size: 0.78rem; color: var(--gray-mid);
+  margin-bottom: 14px; display: flex; align-items: center; gap: 5px;
+  flex-wrap: wrap;
+}
+.breadcrumb a { color: var(--link); }
+.breadcrumb span { color: var(--gray-mid); }
+
+/* ── MAIN CONTENT ── */
+.main-col { min-width: 0; border-right: 1px solid var(--gray-border); padding-right: 20px; }
+
+/* Post list */
+.post-list { list-style: none; }
+
+.post-item {
+  padding: 18px 0;
+  border-bottom: 1px solid var(--gray-border);
+  display: flex; gap: 14px;
+  cursor: pointer; transition: background 0.1s;
+  animation: fadeUp 0.3s ease both;
+}
+.post-item:hover { background: var(--gray-bg); margin: 0 -6px; padding: 18px 6px; border-radius: 2px; }
+
+@keyframes fadeUp { from { opacity:0; transform:translateY(6px); } to { opacity:1; transform:translateY(0); } }
+
+.post-thumb {
+  width: 110px; height: 75px; flex-shrink: 0;
+  background: var(--gray-light); border-radius: 2px;
+  overflow: hidden; display: flex; align-items: center; justify-content: center;
+}
+.post-thumb-inner {
+  width: 100%; height: 100%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 2rem;
+}
+
+.post-meta-col { flex: 1; min-width: 0; }
+
+.post-cat-tag {
+  display: inline-block;
+  font-size: 0.68rem; font-weight: 700; letter-spacing: 0.5px;
+  text-transform: uppercase; padding: 2px 8px; border-radius: 2px;
+  margin-bottom: 5px;
+}
+
+.post-title {
+  font-family: var(--serif); font-size: 1rem; font-weight: 700;
+  color: var(--black); line-height: 1.4; margin-bottom: 5px;
+  transition: color 0.15s;
+}
+.post-item:hover .post-title { color: var(--link); }
+
+.post-excerpt {
+  font-size: 0.8rem; color: var(--gray-mid);
+  line-height: 1.6; margin-bottom: 6px;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}
+
+.post-footer-meta {
+  font-size: 0.72rem; color: var(--gray-mid);
+  display: flex; gap: 12px; align-items: center; flex-wrap: wrap;
+}
+.post-footer-meta .dot { opacity: 0.4; }
+
+/* ── SINGLE POST ── */
+.single-post { display: none; }
+.single-post.open { display: block; }
+.post-list-wrap {}
+
+.article-header { margin-bottom: 1.5rem; padding-bottom: 1rem; border-bottom: 2px solid var(--yellow); }
+.article-header h1 {
+  font-family: var(--serif); font-size: 1.6rem; font-weight: 700;
+  color: var(--black); line-height: 1.35; margin: 8px 0 10px;
+}
+.article-body {
+  font-size: 0.9rem; line-height: 1.8; color: var(--gray-text);
+}
+.article-body h2 {
+  font-family: var(--serif); font-size: 1.1rem; font-weight: 700;
+  color: var(--black); margin: 1.8rem 0 0.6rem;
+  border-left: 4px solid var(--yellow); padding-left: 10px;
+}
+.article-body h3 { font-size: 0.95rem; font-weight: 700; color: var(--black); margin: 1.2rem 0 0.4rem; }
+.article-body p { margin-bottom: 0.9rem; }
+.article-body ul { margin: 0.5rem 0 0.9rem 1.5rem; }
+.article-body li { margin-bottom: 4px; }
+.article-body pre, .code-block {
+  background: #1e1e1e; color: #d4d4d4;
+  padding: 14px 16px; border-radius: 3px;
+  font-family: 'Courier New', monospace; font-size: 0.8rem;
+  line-height: 1.7; overflow-x: auto; margin: 1rem 0;
+  border-left: 4px solid var(--yellow);
+}
+.article-body code {
+  background: var(--gray-light); color: #c7254e;
+  padding: 1px 5px; border-radius: 2px; font-size: 0.83em;
+  font-family: 'Courier New', monospace;
+}
+.article-body pre code { background: none; color: inherit; padding: 0; }
+.note-box {
+  background: #fff8e1; border: 1px solid #ffe082; border-left: 4px solid var(--yellow);
+  padding: 10px 14px; border-radius: 2px; margin: 1rem 0;
+  font-size: 0.84rem;
+}
+.note-box strong { color: #856404; }
+
+.post-actions { margin: 1.5rem 0; display: flex; gap: 8px; }
+.btn {
+  padding: 7px 16px; border-radius: 2px; font-size: 0.8rem;
+  font-family: var(--sans); font-weight: 600; cursor: pointer;
+  border: 1px solid; transition: all 0.15s; letter-spacing: 0.3px;
+}
+.btn-yellow { background: var(--yellow); color: var(--black); border-color: var(--yellow-dark); }
+.btn-yellow:hover { background: var(--yellow-dark); }
+.btn-outline { background: var(--white); color: var(--gray-text); border-color: var(--gray-border); }
+.btn-outline:hover { background: var(--gray-bg); }
+
+/* ── SIDEBAR ── */
+.side-col { padding-left: 20px; }
+
+.widget { margin-bottom: 22px; }
+.widget-title {
+  font-size: 0.78rem; font-weight: 700; text-transform: uppercase;
+  letter-spacing: 0.8px; color: var(--white);
+  background: var(--black); padding: 7px 12px;
+  margin-bottom: 0;
+}
+.widget-body {
+  border: 1px solid var(--gray-border); border-top: none;
+  padding: 10px 12px;
+}
+
+/* Categories widget */
+.cat-widget-list { list-style: none; }
+.cat-widget-list li {
+  border-bottom: 1px solid var(--gray-light);
+  display: flex; justify-content: space-between; align-items: center;
+}
+.cat-widget-list li:last-child { border-bottom: none; }
+.cat-widget-list a {
+  display: flex; align-items: center; gap: 7px;
+  padding: 7px 4px; font-size: 0.82rem; color: var(--gray-text);
+  flex: 1; transition: color 0.12s;
+}
+.cat-widget-list a:hover { color: var(--link); text-decoration: none; }
+.cat-dot { width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; }
+.cat-count {
+  font-size: 0.7rem; background: var(--gray-light);
+  padding: 1px 7px; border-radius: 10px; color: var(--gray-mid);
+}
+
+/* Recent posts widget */
+.recent-post-item {
+  display: flex; gap: 8px; padding: 7px 0;
+  border-bottom: 1px solid var(--gray-light);
+  cursor: pointer;
+}
+.recent-post-item:last-child { border-bottom: none; }
+.recent-thumb {
+  width: 55px; height: 40px; flex-shrink: 0;
+  background: var(--gray-light); border-radius: 2px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 1.2rem;
+}
+.recent-post-title { font-size: 0.78rem; color: var(--gray-text); line-height: 1.4; font-weight: 600; transition: color 0.12s; }
+.recent-post-item:hover .recent-post-title { color: var(--link); }
+.recent-post-date { font-size: 0.68rem; color: var(--gray-mid); margin-top: 2px; }
+
+/* Tag cloud */
+.tag-cloud { display: flex; flex-wrap: wrap; gap: 5px; }
+.tag-cloud a {
+  font-size: 0.75rem; padding: 3px 9px;
+  background: var(--gray-light); color: var(--gray-text);
+  border-radius: 2px; border: 1px solid var(--gray-border);
+  transition: all 0.12s;
+}
+.tag-cloud a:hover { background: var(--yellow); color: var(--black); border-color: var(--yellow-dark); text-decoration: none; }
+
+/* About widget */
+.about-widget { text-align: center; }
+.about-avatar {
+  width: 72px; height: 72px; border-radius: 50%;
+  background: linear-gradient(135deg, #f0a000, #c0392b);
+  margin: 0 auto 10px; display: flex; align-items: center;
+  justify-content: center; font-size: 2rem; color: white;
+}
+.about-widget p { font-size: 0.8rem; color: var(--gray-mid); line-height: 1.6; }
+
+/* ── NEW POST MODAL ── */
+.overlay {
+  position: fixed; inset: 0; background: rgba(0,0,0,0.55);
+  z-index: 2000; display: none; align-items: flex-start;
+  justify-content: center; padding: 40px 16px;
+  overflow-y: auto;
+}
+.overlay.open { display: flex; }
+.modal {
+  background: var(--white); width: 680px; max-width: 100%;
+  border-radius: 2px; border: 1px solid var(--gray-border);
+  box-shadow: 0 16px 50px rgba(0,0,0,0.25);
+  animation: slideDown 0.22s ease;
+}
+@keyframes slideDown { from { opacity:0; transform:translateY(-14px); } to { opacity:1; transform:translateY(0); } }
+
+.modal-header {
+  background: var(--yellow); padding: 12px 16px;
+  display: flex; align-items: center; justify-content: space-between;
+  border-bottom: 2px solid var(--yellow-dark);
+}
+.modal-header h3 { font-size: 0.95rem; font-weight: 700; color: var(--black); }
+.modal-close { background: none; border: none; font-size: 1.1rem; cursor: pointer; color: var(--black); transition: opacity 0.1s; }
+.modal-close:hover { opacity: 0.6; }
+
+.modal-body { padding: 20px; }
+.modal-footer { padding: 12px 20px; border-top: 1px solid var(--gray-border); display: flex; justify-content: flex-end; gap: 8px; background: var(--gray-bg); }
+
+.fg { margin-bottom: 14px; }
+.fg label { display: block; font-size: 0.75rem; font-weight: 700; color: var(--gray-mid); text-transform: uppercase; letter-spacing: 0.6px; margin-bottom: 5px; }
+.fg input, .fg select, .fg textarea {
+  width: 100%; padding: 8px 10px; border: 1px solid var(--gray-border);
+  border-radius: 2px; font-family: var(--sans); font-size: 0.85rem;
+  color: var(--black); background: var(--white); outline: none;
+  transition: border-color 0.15s;
+}
+.fg input:focus, .fg select:focus, .fg textarea:focus { border-color: #f0a000; }
+.fg textarea { min-height: 100px; resize: vertical; line-height: 1.6; }
+.fg.two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
+/* CAT SELECT */
+.cat-select-grid { display: flex; flex-wrap: wrap; gap: 6px; }
+.cat-sel-btn {
+  padding: 5px 12px; border-radius: 2px; font-size: 0.75rem; font-weight: 600;
+  border: 1px solid var(--gray-border); background: var(--white); cursor: pointer;
+  transition: all 0.12s; color: var(--gray-text);
+}
+.cat-sel-btn:hover { border-color: #aaa; }
+.cat-sel-btn.selected { background: var(--yellow); color: var(--black); border-color: var(--yellow-dark); }
+
+/* ── TOAST ── */
+.toast {
+  position: fixed; bottom: 24px; right: 24px;
+  background: var(--black); color: var(--yellow);
+  font-size: 0.82rem; font-weight: 600; padding: 10px 18px;
+  border-radius: 2px; z-index: 9999; opacity: 0; pointer-events: none;
+  transform: translateY(10px); transition: all 0.25s;
+}
+.toast.show { opacity: 1; transform: translateY(0); }
+
+/* ── SECTION HEADER ── */
+.section-header {
+  display: flex; align-items: center; justify-content: space-between;
+  margin-bottom: 4px; padding-bottom: 6px;
+  border-bottom: 3px solid var(--yellow);
+}
+.section-header h2 { font-size: 1rem; font-weight: 700; color: var(--black); }
+
+/* ── RESPONSIVE ── */
+@media (max-width: 860px) {
+  .site-wrap { grid-template-columns: 1fr; }
+  .side-col { display: none; }
+  .main-col { border-right: none; padding-right: 0; }
+}
+@media (max-width: 560px) {
+  .hero-title { font-size: 1.8rem; }
+  .post-thumb { display: none; }
+}
+</style>
+</head>
+<body>
+
+<!-- HERO BANNER -->
+<div class="hero-banner" onclick="goHome()">
+  <div class="hero-text">
+    <div class="hero-title">Bright DBA</div>
+    <div class="hero-subtitle">ORACLE DBA – Tips and Techniques</div>
+  </div>
+</div>
+
+<!-- NAVIGATION -->
+<nav class="nav-bar" id="navBar">
+  <div class="nav-item">
+    <a class="nav-link active" onclick="goHome()">Home</a>
+  </div>
+
+  <div class="nav-item">
+    <a class="nav-link" onclick="filterCat('dba-monitor')">DBA Monitor <span class="arrow">▼</span></a>
+    <div class="dropdown">
+      <a href="#" onclick="event.preventDefault();openPost(101)">DBA Sheet v7.0</a>
+      <a href="#" onclick="event.preventDefault();openPost(102)">OS-DB-Commands</a>
+      <a href="#" onclick="event.preventDefault();openPost(103)">Database Scripts</a>
+    </div>
+  </div>
+
+  <div class="nav-item">
+    <a class="nav-link" onclick="filterCat('oracle')">Oracle <span class="arrow">▼</span></a>
+    <div class="dropdown">
+      <div class="sub-dropdown">
+        <a href="#" class="has-sub">DB-Install</a>
+        <div class="dropdown">
+          <a href="#" onclick="event.preventDefault();filterCat('oracle')">Install Oracle 19c GUI</a>
+          <a href="#" onclick="event.preventDefault();filterCat('oracle')">Install 19c Silent Mode</a>
+          <a href="#" onclick="event.preventDefault();filterCat('oracle')">Install 18c</a>
+          <a href="#" onclick="event.preventDefault();filterCat('oracle')">Deinstall Oracle 19c</a>
+        </div>
+      </div>
+      <div class="sub-dropdown">
+        <a href="#" class="has-sub">DB-Upgrade</a>
+        <div class="dropdown">
+          <a href="#" onclick="event.preventDefault();filterCat('oracle')">Upgrade 11g to 12c using DBUA</a>
+          <a href="#" onclick="event.preventDefault();filterCat('oracle')">Upgrade 12c to 19c Manually</a>
+          <a href="#" onclick="event.preventDefault();filterCat('oracle')">Rolling Upgrade with Standby</a>
+        </div>
+      </div>
+      <div class="sub-dropdown">
+        <a href="#" class="has-sub">Patching</a>
+        <div class="dropdown">
+          <a href="#" onclick="event.preventDefault();filterCat('oracle')">Patch Terminology</a>
+          <a href="#" onclick="event.preventDefault();filterCat('oracle')">Apply RU on Database 19c</a>
+          <a href="#" onclick="event.preventDefault();filterCat('oracle')">Rollback RU from 12.2</a>
+        </div>
+      </div>
+      <div class="sub-dropdown">
+        <a href="#" class="has-sub">DB-Admin</a>
+        <div class="dropdown">
+          <a href="#" onclick="event.preventDefault();filterCat('oracle')">Create PDB using DBCA</a>
+          <a href="#" onclick="event.preventDefault();filterCat('oracle')">Startup / Shutdown CDB & PDB</a>
+          <a href="#" onclick="event.preventDefault();filterCat('oracle')">Enable Archivelog</a>
+          <a href="#" onclick="event.preventDefault();filterCat('oracle')">Blocking Sessions</a>
+        </div>
+      </div>
+      <a href="#" onclick="event.preventDefault();filterCat('oracle')">BACKUP / RMAN</a>
+    </div>
+  </div>
+
+  <div class="nav-item">
+    <a class="nav-link" onclick="filterCat('exadb')">ExaDB <span class="arrow">▼</span></a>
+    <div class="dropdown">
+      <a href="#" onclick="event.preventDefault();filterCat('exadb')">Exadata Overview</a>
+      <a href="#" onclick="event.preventDefault();filterCat('exadb')">DB Server (Compute Node)</a>
+      <a href="#" onclick="event.preventDefault();filterCat('exadb')">Storage Server (Cell Node)</a>
+      <a href="#" onclick="event.preventDefault();filterCat('exadb')">CellCLI Commands</a>
+    </div>
+  </div>
+
+  <div class="nav-item">
+    <a class="nav-link" onclick="filterCat('tuning')">P.Tuning <span class="arrow">▼</span></a>
+    <div class="dropdown">
+      <a href="#" onclick="event.preventDefault();filterCat('tuning')">Tuning Stage 1 – Statistics</a>
+      <a href="#" onclick="event.preventDefault();filterCat('tuning')">Tuning Stage 2 – AWR / ASH</a>
+      <a href="#" onclick="event.preventDefault();filterCat('tuning')">Tuning Stage 3 – SQL Tuning</a>
+      <a href="#" onclick="event.preventDefault();filterCat('tuning')">FF Analysis</a>
+    </div>
+  </div>
+
+  <div class="nav-item">
+    <a class="nav-link" onclick="filterCat('ha')">HA <span class="arrow">▼</span></a>
+    <div class="dropdown">
+      <a href="#" onclick="event.preventDefault();filterCat('ha')">Active Dataguard – Non-ASM</a>
+      <a href="#" onclick="event.preventDefault();filterCat('ha')">Active Dataguard – ASM</a>
+      <a href="#" onclick="event.preventDefault();filterCat('ha')">DG Broker Configuration</a>
+      <a href="#" onclick="event.preventDefault();filterCat('ha')">Switchover with Broker</a>
+      <a href="#" onclick="event.preventDefault();filterCat('ha')">Failover with Flashback</a>
+    </div>
+  </div>
+
+  <div class="nav-item">
+    <a class="nav-link" onclick="filterCat('rac')">RAC <span class="arrow">▼</span></a>
+    <div class="dropdown">
+      <a href="#" onclick="event.preventDefault();filterCat('rac')">RAC Install 11.2.0.3</a>
+      <a href="#" onclick="event.preventDefault();filterCat('rac')">ASM Commands</a>
+      <a href="#" onclick="event.preventDefault();filterCat('rac')">Configure ASMLib</a>
+      <a href="#" onclick="event.preventDefault();filterCat('rac')">Add / Delete Node</a>
+    </div>
+  </div>
+
+  <div class="nav-item">
+    <a class="nav-link" onclick="filterCat('gg')">GG <span class="arrow">▼</span></a>
+    <div class="dropdown">
+      <a href="#" onclick="event.preventDefault();filterCat('gg')">GoldenGate Installation</a>
+      <a href="#" onclick="event.preventDefault();filterCat('gg')">Unidirectional DML Replication</a>
+      <a href="#" onclick="event.preventDefault();filterCat('gg')">Zero Downtime Migration</a>
+      <a href="#" onclick="event.preventDefault();filterCat('gg')">DDL Replication</a>
+    </div>
+  </div>
+
+  <div class="nav-item">
+    <a class="nav-link" onclick="filterCat('oem')">OEM <span class="arrow">▼</span></a>
+    <div class="dropdown">
+      <a href="#" onclick="event.preventDefault();filterCat('oem')">Install OEM 13.3</a>
+      <a href="#" onclick="event.preventDefault();filterCat('oem')">Add Targets Manually</a>
+      <a href="#" onclick="event.preventDefault();filterCat('oem')">Apply Patch on OMS</a>
+    </div>
+  </div>
+
+  <div class="nav-item">
+    <a class="nav-link" onclick="filterCat('mssql')">MS-SQL <span class="arrow">▼</span></a>
+    <div class="dropdown">
+      <a href="#" onclick="event.preventDefault();filterCat('mssql')">SQL Server Basics</a>
+      <a href="#" onclick="event.preventDefault();filterCat('mssql')">Always On Availability Group</a>
+      <a href="#" onclick="event.preventDefault();filterCat('mssql')">Backup & Recovery</a>
+    </div>
+  </div>
+
+  <div class="nav-item">
+    <a class="nav-link" onclick="filterCat('mysql')">MySQL <span class="arrow">▼</span></a>
+    <div class="dropdown">
+      <a href="#" onclick="event.preventDefault();filterCat('mysql')">Install MySQL 8 on Linux</a>
+      <a href="#" onclick="event.preventDefault();filterCat('mysql')">Backup with mysqldump</a>
+      <a href="#" onclick="event.preventDefault();filterCat('mysql')">Master-Slave Replication</a>
+    </div>
+  </div>
+
+  <div class="nav-item">
+    <a class="nav-link" onclick="filterCat('postgresql')">PostgreSQL <span class="arrow">▼</span></a>
+    <div class="dropdown">
+      <a href="#" onclick="event.preventDefault();filterCat('postgresql')">Install PostgreSQL 15</a>
+      <a href="#" onclick="event.preventDefault();filterCat('postgresql')">Streaming Replication</a>
+    </div>
+  </div>
+
+  <div class="nav-item">
+    <a class="nav-link" onclick="filterCat('devops')">DevOps <span class="arrow">▼</span></a>
+    <div class="dropdown">
+      <a href="#" onclick="event.preventDefault();filterCat('devops')">Shell Scripting Basics</a>
+      <a href="#" onclick="event.preventDefault();filterCat('devops')">Cron Jobs</a>
+    </div>
+  </div>
+
+  <div class="nav-search" onclick="openSearch()" title="Search">🔍</div>
+  <div class="nav-link" style="margin-left:4px" onclick="openModal()">+ New Post</div>
+</nav>
+
+<!-- SEARCH OVERLAY -->
+<div class="search-overlay" id="searchOverlay" onclick="closeSearch(event)">
+  <div class="search-box" onclick="event.stopPropagation()">
+    <input type="text" id="searchInput" placeholder="Search posts, topics, commands…" oninput="doSearch(this.value)" onkeydown="if(event.key==='Escape')closeSearch()">
+    <div class="search-results" id="searchResults"></div>
+  </div>
+</div>
+
+<!-- SITE WRAP -->
+<div class="site-wrap">
+  <!-- MAIN -->
+  <main class="main-col">
+    <!-- breadcrumb -->
+    <div class="breadcrumb" id="breadcrumb">
+      <a href="#" onclick="event.preventDefault();goHome()">Home</a>
+    </div>
+
+    <!-- Post list view -->
+    <div id="postListWrap">
+      <div class="section-header">
+        <h2 id="feedTitle">Latest Posts</h2>
+        <span id="feedCount" style="font-size:0.75rem;color:var(--gray-mid)"></span>
+      </div>
+      <ul class="post-list" id="postList"></ul>
+    </div>
+
+    <!-- Single post view -->
+    <div class="single-post" id="singlePost"></div>
+  </main>
+
+  <!-- SIDEBAR -->
+  <aside class="side-col">
+    <div class="widget">
+      <div class="widget-title">About</div>
+      <div class="widget-body about-widget">
+        <div class="about-avatar">🖥</div>
+        <p>Experienced Oracle DBA sharing tips, scripts, and step-by-step guides on Oracle, RAC, DataGuard, Performance Tuning & more.</p>
+      </div>
+    </div>
+
+    <div class="widget">
+      <div class="widget-title">Categories</div>
+      <div class="widget-body">
+        <ul class="cat-widget-list" id="catWidgetList"></ul>
+      </div>
+    </div>
+
+    <div class="widget">
+      <div class="widget-title">Recent Posts</div>
+      <div class="widget-body">
+        <div id="recentWidget"></div>
+      </div>
+    </div>
+
+    <div class="widget">
+      <div class="widget-title">Tags</div>
+      <div class="widget-body">
+        <div class="tag-cloud" id="tagCloud"></div>
+      </div>
+    </div>
+  </aside>
+</div>
+
+<!-- NEW POST MODAL -->
+<div class="overlay" id="overlay">
+  <div class="modal">
+    <div class="modal-header">
+      <h3 id="modalTitle">✎ New Post</h3>
+      <button class="modal-close" onclick="closeModal()">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="fg">
+        <label>Title *</label>
+        <input id="fTitle" type="text" placeholder="e.g. How to Configure Active DataGuard on ASM">
+      </div>
+      <div class="fg">
+        <label>Category *</label>
+        <div class="cat-select-grid" id="catSelectGrid">
+          <button class="cat-sel-btn" data-cat="oracle" onclick="selCat(this)">Oracle</button>
+          <button class="cat-sel-btn" data-cat="exadb" onclick="selCat(this)">ExaDB</button>
+          <button class="cat-sel-btn" data-cat="tuning" onclick="selCat(this)">P.Tuning</button>
+          <button class="cat-sel-btn" data-cat="ha" onclick="selCat(this)">HA</button>
+          <button class="cat-sel-btn" data-cat="rac" onclick="selCat(this)">RAC</button>
+          <button class="cat-sel-btn" data-cat="gg" onclick="selCat(this)">GoldenGate</button>
+          <button class="cat-sel-btn" data-cat="oem" onclick="selCat(this)">OEM</button>
+          <button class="cat-sel-btn" data-cat="mssql" onclick="selCat(this)">MS-SQL</button>
+          <button class="cat-sel-btn" data-cat="mysql" onclick="selCat(this)">MySQL</button>
+          <button class="cat-sel-btn" data-cat="postgresql" onclick="selCat(this)">PostgreSQL</button>
+          <button class="cat-sel-btn" data-cat="devops" onclick="selCat(this)">DevOps</button>
+          <button class="cat-sel-btn" data-cat="dba-monitor" onclick="selCat(this)">DBA Monitor</button>
+        </div>
+      </div>
+      <div class="fg two-col">
+        <div>
+          <label>Tags (comma separated)</label>
+          <input id="fTags" type="text" placeholder="oracle, rman, rac">
+        </div>
+        <div>
+          <label>Reading Time</label>
+          <input id="fReadTime" type="text" placeholder="5 min read">
+        </div>
+      </div>
+      <div class="fg">
+        <label>Excerpt / Summary</label>
+        <input id="fExcerpt" type="text" placeholder="One line describing the post…">
+      </div>
+      <div class="fg">
+        <label>Content (use ## for headings, ``` for code blocks)</label>
+        <textarea id="fContent" style="font-family:monospace;font-size:0.8rem" placeholder="## Introduction&#10;Write your post content here...&#10;&#10;## Steps&#10;&#10;```sql&#10;SELECT * FROM v$database;&#10;```"></textarea>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeModal()">Cancel</button>
+      <button class="btn btn-yellow" onclick="savePost()">Publish Post</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ── DATA ──
+const CAT_META = {
+  oracle:      { label:'Oracle',      color:'#c0392b', bg:'#fde8e6' },
+  exadb:       { label:'ExaDB',       color:'#e67e22', bg:'#fef3e2' },
+  tuning:      { label:'P.Tuning',    color:'#1a7a3a', bg:'#e6f5ec' },
+  ha:          { label:'HA',          color:'#0066cc', bg:'#e0f0ff' },
+  rac:         { label:'RAC',         color:'#6d28d9', bg:'#f3f0ff' },
+  gg:          { label:'GoldenGate',  color:'#0e7490', bg:'#e0f7fc' },
+  oem:         { label:'OEM',         color:'#5a6f00', bg:'#f0f5d0' },
+  mssql:       { label:'MS-SQL',      color:'#8b0000', bg:'#fdeaea' },
+  mysql:       { label:'MySQL',       color:'#00698a', bg:'#ddf5fd' },
+  postgresql:  { label:'PostgreSQL',  color:'#336791', bg:'#e8f0fb' },
+  devops:      { label:'DevOps',      color:'#444',    bg:'#f0f0f0' },
+  'dba-monitor':{ label:'DBA Monitor',color:'#a0522d', bg:'#fdf0e8' },
+};
+
+const EMOJIS = { oracle:'🔵', exadb:'⚡', tuning:'📈', ha:'🛡', rac:'🔗', gg:'🔄', oem:'📊', mssql:'🪟', mysql:'🐬', postgresql:'🐘', devops:'⚙', 'dba-monitor':'🖥' };
+
+let posts = [
+  { id:1, cat:'oracle', title:'Install Oracle 19c Database in GUI Mode on Linux',
+    excerpt:'Step-by-step guide to installing Oracle 19c using the graphical installer on RHEL/OEL 7.',
+    content:`## Prerequisites\n\nEnsure the OS is RHEL 7 or OEL 7 with at least 8 GB RAM and 50 GB disk.\n\n## Step 1 – Configure OS Parameters\n\nEdit /etc/sysctl.conf and add the required kernel parameters:\n\n\`\`\`bash\nfs.file-max = 6815744\nkernel.sem = 250 32000 100 128\nnet.core.rmem_max = 4194304\n\`\`\`\n\nApply with: sysctl -p\n\n## Step 2 – Create OS User and Groups\n\n\`\`\`bash\ngroupadd -g 54321 oinstall\ngroupadd -g 54322 dba\nuseradd -u 54321 -g oinstall -G dba oracle\n\`\`\`\n\n## Step 3 – Run the Installer\n\nUnzip the installer, set DISPLAY, and run ./runInstaller. Follow the GUI wizard.`,
+    tags:['oracle','19c','install','linux'], readTime:'10 min', date:'2026-03-15' },
+
+  { id:2, cat:'ha', title:'Configure Active DataGuard on ASM – Complete Guide',
+    excerpt:'Full walkthrough for setting up Active DataGuard between primary and standby using ASM storage.',
+    content:`## Overview\n\nActive DataGuard allows the standby database to be open READ-ONLY while redo log shipping and apply is active. This guide covers ASM-based setup.\n\n## Primary Database Setup\n\nEnable FORCE LOGGING and set the necessary parameters:\n\n\`\`\`sql\nALTER DATABASE FORCE LOGGING;\nALTER SYSTEM SET LOG_ARCHIVE_DEST_2='SERVICE=STANDBY ASYNC VALID_FOR=(ONLINE_LOGFILES,PRIMARY_ROLE) DB_UNIQUE_NAME=STANDBY' SCOPE=BOTH;\nALTER SYSTEM SET FAL_SERVER=STANDBY SCOPE=BOTH;\nALTER SYSTEM SET DB_FILE_NAME_CONVERT='/data/standby','/data/primary' SCOPE=SPFILE;\n\`\`\`\n\n## Standby Database Creation\n\nUse RMAN Duplicate from Active Database method for the cleanest result. Ensure the TNS entries on both sides resolve correctly before attempting RMAN.\n\n## Verify Sync\n\n\`\`\`sql\n-- On Primary\nSELECT DEST_ID, STATUS, TARGET, ARCHIVER FROM V$ARCHIVE_DEST WHERE STATUS='VALID';\n-- On Standby\nSELECT SEQUENCE#, APPLIED, FIRST_TIME FROM V$ARCHIVED_LOG ORDER BY SEQUENCE# DESC;\n\`\`\``,
+    tags:['dataguard','asm','ha','standby'], readTime:'15 min', date:'2026-03-10' },
+
+  { id:3, cat:'tuning', title:'AWR Report Analysis – Finding the Top SQL',
+    excerpt:'Learn how to generate and read an AWR report to identify the heaviest SQL statements and wait events.',
+    content:`## Generating AWR\n\n\`\`\`sql\n@$ORACLE_HOME/rdbms/admin/awrrpt.sql\n\`\`\`\n\nChoose HTML format and a snapshot range of 1 hour around the problematic period.\n\n## Key Sections to Read\n\n**Top 5 Timed Events** – Shows where the database spends its time. DB CPU, db file sequential read, and log file sync are the most common.\n\n**SQL Ordered by Elapsed Time** – Look for SQL with high elapsed_time/execution ratio. One execution costing 300 seconds indicates a specific bad query.\n\n**SQL Ordered by Gets** – High logical reads often signal missing indexes or stale statistics.\n\n## Next Steps\n\nRun SQL Tuning Advisor on the top SQL_IDs found:\n\n\`\`\`sql\nDECLARE\n  l_task_name VARCHAR2(30);\nBEGIN\n  l_task_name := DBMS_SQLTUNE.CREATE_TUNING_TASK(sql_id => '&sql_id');\n  DBMS_SQLTUNE.EXECUTE_TUNING_TASK(l_task_name);\nEND;\n/\n\`\`\``,
+    tags:['awr','tuning','performance','sql'], readTime:'8 min', date:'2026-03-05' },
+
+  { id:4, cat:'rac', title:'Add a New Node to an Existing Oracle RAC Cluster',
+    excerpt:'Procedure to extend an Oracle RAC 19c cluster by adding a new node using addNode.sh.',
+    content:`## Pre-checks\n\nVerify the new node meets all RAC prerequisites: kernel parameters, packages, network config, and shared storage visibility.\n\n\`\`\`bash\n# Run cluvfy on existing node to check new node\ncluvfy stage -pre nodeadd -n newnode1 -verbose\n\`\`\`\n\n## Add Node to Grid Infrastructure\n\n\`\`\`bash\ncd $GRID_HOME/addnode\n./addnode.sh -silent \"CLUSTER_NEW_NODES={newnode1}\" \"CLUSTER_NEW_VIRTUAL_HOSTNAMES={newnode1-vip}\"\n\`\`\`\n\nRun root.sh on the new node when prompted.\n\n## Add Node to Oracle Home\n\n\`\`\`bash\ncd $ORACLE_HOME/addnode\n./addnode.sh -silent \"CLUSTER_NEW_NODES={newnode1}\"\n\`\`\`\n\n## Extend the Database\n\n\`\`\`bash\ndbca -silent -addInstance -nodeName newnode1 -gdbName PRODDB -instanceName PRODDB3\n\`\`\``,
+    tags:['rac','cluster','addnode','grid'], readTime:'12 min', date:'2026-02-28' },
+
+  { id:5, cat:'oracle', title:'RMAN Active Database Duplication – ASM to ASM',
+    excerpt:'Duplicate an Oracle database from one ASM system to another using RMAN active duplication without a backup.',
+    content:`## Why Active Duplication?\n\nActive duplication streams redo directly from the primary over the network. No backup required — ideal for test environment refreshes.\n\n## Setup\n\nEnsure TNS connectivity from the auxiliary server to the target.\n\n\`\`\`bash\n# On the auxiliary server, start the instance in nomount\nexport ORACLE_SID=TESTDB\nsqlplus / as sysdba\nSQL> startup nomount pfile='/tmp/init_aux.ora';\n\`\`\`\n\n## RMAN Duplicate Command\n\n\`\`\`rman\nRMAN> DUPLICATE TARGET DATABASE TO TESTDB\n  FROM ACTIVE DATABASE\n  USING COMPRESSED BACKUPSET\n  SPFILE\n    SET db_unique_name='TESTDB'\n    SET control_files='+DATA/TESTDB/controlfile01.ctl'\n    SET db_file_name_convert='+DATA/PRODDB','+DATA/TESTDB'\n    SET log_file_name_convert='+REDO/PRODDB','+REDO/TESTDB';\n\`\`\``,
+    tags:['rman','duplication','asm','backup'], readTime:'11 min', date:'2026-02-20' },
+
+  { id:6, cat:'mssql', title:'Setup Always On Availability Group on SQL Server 2022',
+    excerpt:'End-to-end guide for configuring a 4-node Always On AG with automatic failover on Windows Server 2022.',
+    content:`## Prerequisites\n\nAll nodes must be joined to an Active Directory domain and part of a Windows Server Failover Cluster (WSFC).\n\n## Enable Always On Feature\n\n\`\`\`sql\n-- Run on each instance via SQL Server Configuration Manager\n-- or T-SQL:\nEXEC sp_configure 'hadr enabled', 1;\nRECONFIGURE;\n\`\`\`\n\n## Create the Availability Group\n\n\`\`\`sql\nCREATE AVAILABILITY GROUP [AG_PROD]\nWITH (AUTOMATED_BACKUP_PREFERENCE = SECONDARY)\nFOR DATABASE [PRODDB]\nREPLICA ON\n  N'NODE1' WITH (ENDPOINT_URL='TCP://NODE1:5022', AVAILABILITY_MODE=SYNCHRONOUS_COMMIT, FAILOVER_MODE=AUTOMATIC),\n  N'NODE2' WITH (ENDPOINT_URL='TCP://NODE2:5022', AVAILABILITY_MODE=SYNCHRONOUS_COMMIT, FAILOVER_MODE=AUTOMATIC);\n\`\`\``,
+    tags:['mssql','alwayson','ha','cluster'], readTime:'14 min', date:'2026-02-15' },
+
+  { id:7, cat:'tuning', title:'Blocking Sessions – Identify and Kill in Oracle',
+    excerpt:'Quick scripts to find blocking sessions, identify the root blocker, and safely terminate locks.',
+    content:`## Find Blocking Sessions\n\n\`\`\`sql\nSELECT s.sid, s.serial#, s.username, s.status,\n       s.blocking_session, s.wait_class, s.event,\n       s.seconds_in_wait\nFROM   v$session s\nWHERE  s.blocking_session IS NOT NULL\nORDER  BY s.blocking_session;\n\`\`\`\n\n## Find the Root Blocker\n\n\`\`\`sql\nSELECT  LEVEL, SID, BLOCKING_SESSION, USERNAME, STATUS\nFROM    V$SESSION\nSTART WITH BLOCKING_SESSION IS NULL\n       AND SID IN (SELECT BLOCKING_SESSION FROM V$SESSION WHERE BLOCKING_SESSION IS NOT NULL)\nCONNECT BY PRIOR SID = BLOCKING_SESSION;\n\`\`\`\n\n## Kill the Session\n\n\`\`\`sql\nALTER SYSTEM KILL SESSION 'sid,serial#' IMMEDIATE;\n\`\`\``,
+    tags:['oracle','blocking','sessions','locks'], readTime:'5 min', date:'2026-02-10' },
+
+  { id:8, cat:'gg', title:'GoldenGate 19c Unidirectional DML Replication Setup',
+    excerpt:'Configure GoldenGate 19c for one-way DML replication from an Oracle 19c source to target database.',
+    content:`## Architecture\n\nGoldenGate consists of three components: EXTRACT (reads redo on source), trail files (intermediate storage), and REPLICAT (applies changes on target).\n\n## Source Side Setup\n\n\`\`\`\n-- In GGSCI on source:\nDBLOGIN USERID ggadmin PASSWORD ggadmin\nADD TRANDATA HR.*\nADD EXTRACT EXT1, INTEGRATED TRANLOG, BEGIN NOW\nADD EXTTRAIL ./dirdat/lt, EXTRACT EXT1\nEDIT PARAMS EXT1\n  EXTRACT EXT1\n  USERID ggadmin, PASSWORD ggadmin\n  EXTTRAIL ./dirdat/lt\n  TABLE HR.*;\n\`\`\`\n\n## Target Side Setup\n\n\`\`\`\nADD REPLICAT REP1, INTEGRATED, EXTTRAIL ./dirdat/rt\nEDIT PARAMS REP1\n  REPLICAT REP1\n  USERID ggadmin, PASSWORD ggadmin\n  MAP HR.*, TARGET HR.*;\nSTART REP1\n\`\`\``,
+    tags:['goldengate','replication','gg','oracle'], readTime:'13 min', date:'2026-02-05' },
+];
+
+let currentCat = 'all';
+let selectedCat = null;
+let editingId = null;
+let searchMode = false;
+
+// ── CAT META extras ──
+const ALL_CATS = Object.entries(CAT_META).map(([k,v])=>({...v, key:k}));
+
+// ── RENDER ──
+function render() {
+  renderPostList(currentCat);
+  renderSidebar();
+}
+
+function renderPostList(cat) {
+  const list = document.getElementById('postList');
+  const title = document.getElementById('feedTitle');
+  const count = document.getElementById('feedCount');
+  document.getElementById('singlePost').classList.remove('open');
+  document.getElementById('singlePost').innerHTML = '';
+  document.getElementById('postListWrap').style.display = '';
+
+  const filtered = cat === 'all' ? posts : posts.filter(p => p.cat === cat);
+  title.textContent = cat === 'all' ? 'Latest Posts' : (CAT_META[cat]?.label || cat);
+  count.textContent = `${filtered.length} post${filtered.length===1?'':'s'}`;
+
+  if (!filtered.length) {
+    list.innerHTML = `<li style="padding:3rem;text-align:center;color:var(--gray-mid);font-size:0.85rem;list-style:none">No posts in this category yet. <a href="#" onclick="event.preventDefault();openModal()">Add one?</a></li>`;
+    return;
+  }
+
+  list.innerHTML = '';
+  filtered.forEach((p, i) => {
+    const cm = CAT_META[p.cat] || {};
+    const li = document.createElement('li');
+    li.style.animationDelay = (i * 0.04) + 's';
+    li.className = 'post-item';
+    li.innerHTML = `
+      <div class="post-thumb">
+        <div class="post-thumb-inner" style="background:${cm.bg||'#eee'}">${EMOJIS[p.cat]||'📄'}</div>
+      </div>
+      <div class="post-meta-col">
+        <span class="post-cat-tag" style="background:${cm.bg};color:${cm.color}">${cm.label||p.cat}</span>
+        <div class="post-title">${p.title}</div>
+        <div class="post-excerpt">${p.excerpt}</div>
+        <div class="post-footer-meta">
+          <span>${fmtDate(p.date)}</span>
+          <span class="dot">·</span>
+          <span>⏱ ${p.readTime||'5 min'}</span>
+          <span class="dot">·</span>
+          <span>${p.tags.slice(0,3).map(t=>`<a href="#" onclick="event.preventDefault();event.stopPropagation();tagFilter('${t}')" style="color:var(--gray-mid);margin-right:4px">#${t}</a>`).join('')}</span>
+        </div>
+      </div>`;
+    li.addEventListener('click', () => openPost(p.id));
+    list.appendChild(li);
+  });
+}
+
+function renderSidebar() {
+  // Categories
+  const cl = document.getElementById('catWidgetList');
+  const all = { key:'all', label:'All Posts', color:'#333', bg:'#eee' };
+  const items = [all, ...ALL_CATS];
+  cl.innerHTML = items.map(c => {
+    const cnt = c.key==='all' ? posts.length : posts.filter(p=>p.cat===c.key).length;
+    return `<li onclick="filterCat('${c.key}')">
+      <a href="#"><span class="cat-dot" style="background:${c.color}"></span>${c.label}</a>
+      <span class="cat-count">${cnt}</span></li>`;
+  }).join('');
+
+  // Recent
+  document.getElementById('recentWidget').innerHTML = [...posts].slice(0,5).map(p => {
+    const cm = CAT_META[p.cat]||{};
+    return `<div class="recent-post-item" onclick="openPost(${p.id})">
+      <div class="recent-thumb" style="background:${cm.bg||'#eee'}">${EMOJIS[p.cat]||'📄'}</div>
+      <div>
+        <div class="recent-post-title">${p.title}</div>
+        <div class="recent-post-date">${fmtDate(p.date)}</div>
+      </div></div>`;
+  }).join('');
+
+  // Tags
+  const allTags = {};
+  posts.forEach(p => p.tags.forEach(t => allTags[t]=(allTags[t]||0)+1));
+  document.getElementById('tagCloud').innerHTML = Object.entries(allTags)
+    .sort((a,b)=>b[1]-a[1])
+    .map(([t])=>`<a href="#" onclick="event.preventDefault();tagFilter('${t}')">#${t}</a>`)
+    .join('');
+}
+
+// ── FILTER ──
+function filterCat(cat) {
+  currentCat = cat;
+  searchMode = false;
+
+  document.querySelectorAll('.nav-link').forEach(l => l.classList.remove('active'));
+  if (cat === 'all') {
+    document.querySelector('.nav-link[onclick="goHome()"]').classList.add('active');
+    document.getElementById('breadcrumb').innerHTML = `<a href="#" onclick="event.preventDefault();goHome()">Home</a>`;
+  } else {
+    const label = CAT_META[cat]?.label || cat;
+    document.getElementById('breadcrumb').innerHTML =
+      `<a href="#" onclick="event.preventDefault();goHome()">Home</a> <span>›</span> <span>${label}</span>`;
+  }
+  renderPostList(cat);
+}
+
+function tagFilter(tag) {
+  currentCat = 'all';
+  const filtered = posts.filter(p => p.tags.includes(tag));
+  document.getElementById('feedTitle').textContent = `#${tag}`;
+  document.getElementById('feedCount').textContent = `${filtered.length} post${filtered.length===1?'':'s'}`;
+  document.getElementById('singlePost').classList.remove('open');
+  document.getElementById('postListWrap').style.display = '';
+  const list = document.getElementById('postList');
+  list.innerHTML = '';
+  filtered.forEach((p,i) => {
+    const cm = CAT_META[p.cat]||{};
+    const li = document.createElement('li');
+    li.style.animationDelay = (i*0.04)+'s';
+    li.className = 'post-item';
+    li.innerHTML = `
+      <div class="post-thumb"><div class="post-thumb-inner" style="background:${cm.bg||'#eee'}">${EMOJIS[p.cat]||'📄'}</div></div>
+      <div class="post-meta-col">
+        <span class="post-cat-tag" style="background:${cm.bg};color:${cm.color}">${cm.label}</span>
+        <div class="post-title">${p.title}</div>
+        <div class="post-excerpt">${p.excerpt}</div>
+        <div class="post-footer-meta"><span>${fmtDate(p.date)}</span><span class="dot">·</span><span>⏱ ${p.readTime}</span></div>
+      </div>`;
+    li.addEventListener('click', () => openPost(p.id));
+    list.appendChild(li);
+  });
+  document.getElementById('breadcrumb').innerHTML =
+    `<a href="#" onclick="event.preventDefault();goHome()">Home</a> <span>›</span> <span>#${tag}</span>`;
+}
+
+function goHome() {
+  currentCat = 'all';
+  document.getElementById('breadcrumb').innerHTML = `<a href="#" onclick="event.preventDefault();goHome()">Home</a>`;
+  renderPostList('all');
+}
+
+// ── POST VIEW ──
+function openPost(id) {
+  const p = posts.find(x=>x.id===id);
+  if (!p) return;
+  const cm = CAT_META[p.cat]||{};
+  document.getElementById('postListWrap').style.display = 'none';
+  const sp = document.getElementById('singlePost');
+  sp.classList.add('open');
+
+  // Render content
+  const lines = p.content.split('\n');
+  let html = '';
+  let inCode = false;
+  lines.forEach(line => {
+    if (line.startsWith('```')) {
+      if (!inCode) { html += `<div class="code-block">`; inCode = true; }
+      else { html += `</div>`; inCode = false; }
+      return;
+    }
+    if (inCode) { html += escHtml(line) + '\n'; return; }
+    if (line.startsWith('## ')) { html += `<h2>${line.slice(3)}</h2>`; }
+    else if (line.startsWith('### ')) { html += `<h3>${line.slice(4)}</h3>`; }
+    else if (line.trim()) { html += `<p>${line.replace(/`([^`]+)`/g,'<code>$1</code>')}</p>`; }
+  });
+
+  sp.innerHTML = `
+    <button class="btn btn-outline" onclick="goBack()" style="margin-bottom:14px">← Back</button>
+    <div class="article-header">
+      <span class="post-cat-tag" style="background:${cm.bg};color:${cm.color}">${cm.label}</span>
+      <h1>${p.title}</h1>
+      <div class="post-footer-meta">
+        <span>${fmtDate(p.date)}</span><span class="dot">·</span>
+        <span>⏱ ${p.readTime}</span><span class="dot">·</span>
+        <span>${p.tags.map(t=>`<a href="#" onclick="event.preventDefault();tagFilter('${t}')">#${t}</a>`).join(' ')}</span>
+      </div>
+    </div>
+    <div class="article-body">${html}</div>
+    <div class="post-actions">
+      <button class="btn btn-yellow" onclick="editPost(${p.id})">✎ Edit</button>
+      <button class="btn btn-outline" onclick="if(confirm('Delete this post?')){deletePost(${p.id})}">Delete</button>
+    </div>`;
+
+  document.getElementById('breadcrumb').innerHTML =
+    `<a href="#" onclick="event.preventDefault();goHome()">Home</a>
+     <span>›</span><a href="#" onclick="event.preventDefault();filterCat('${p.cat}')">${cm.label}</a>
+     <span>›</span><span>${p.title}</span>`;
+}
+
+function goBack() {
+  document.getElementById('singlePost').classList.remove('open');
+  document.getElementById('postListWrap').style.display = '';
+}
+
+function escHtml(str) {
+  return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+function deletePost(id) {
+  posts = posts.filter(p => p.id!==id);
+  render(); goHome();
+  toast('Post deleted.');
+}
+
+// ── MODAL ──
+let _selCat = null;
+
+function selCat(btn) {
+  document.querySelectorAll('.cat-sel-btn').forEach(b => b.classList.remove('selected'));
+  btn.classList.add('selected');
+  _selCat = btn.dataset.cat;
+}
+
+function openModal() {
+  editingId = null; _selCat = null;
+  document.getElementById('fTitle').value = '';
+  document.getElementById('fTags').value = '';
+  document.getElementById('fReadTime').value = '';
+  document.getElementById('fExcerpt').value = '';
+  document.getElementById('fContent').value = '';
+  document.querySelectorAll('.cat-sel-btn').forEach(b => b.classList.remove('selected'));
+  document.getElementById('modalTitle').textContent = '✎ New Post';
+  document.getElementById('overlay').classList.add('open');
+}
+
+function editPost(id) {
+  const p = posts.find(x=>x.id===id);
+  if (!p) return;
+  editingId = id;
+  document.getElementById('fTitle').value = p.title;
+  document.getElementById('fTags').value = p.tags.join(', ');
+  document.getElementById('fReadTime').value = p.readTime;
+  document.getElementById('fExcerpt').value = p.excerpt;
+  document.getElementById('fContent').value = p.content;
+  _selCat = p.cat;
+  document.querySelectorAll('.cat-sel-btn').forEach(b => {
+    b.classList.toggle('selected', b.dataset.cat === p.cat);
+  });
+  document.getElementById('modalTitle').textContent = '✎ Edit Post';
+  document.getElementById('overlay').classList.add('open');
+}
+
+function closeModal() {
+  document.getElementById('overlay').classList.remove('open');
+  editingId = null;
+}
+
+function savePost() {
+  const title = document.getElementById('fTitle').value.trim();
+  if (!title) { toast('Title is required.'); return; }
+  if (!_selCat) { toast('Please select a category.'); return; }
+
+  const obj = {
+    title,
+    cat: _selCat,
+    tags: document.getElementById('fTags').value.split(',').map(t=>t.trim().toLowerCase()).filter(Boolean),
+    readTime: document.getElementById('fReadTime').value.trim() || '5 min',
+    excerpt: document.getElementById('fExcerpt').value.trim(),
+    content: document.getElementById('fContent').value.trim(),
+    date: new Date().toISOString().split('T')[0],
+  };
+
+  if (editingId) {
+    const idx = posts.findIndex(p=>p.id===editingId);
+    posts[idx] = { ...posts[idx], ...obj };
+    toast('Post updated ✓');
+  } else {
+    posts.unshift({ id: Date.now(), ...obj });
+    toast('Post published ✓');
+  }
+  closeModal();
+  render();
+}
+
+// ── SEARCH ──
+function openSearch() {
+  document.getElementById('searchOverlay').classList.add('open');
+  setTimeout(() => document.getElementById('searchInput').focus(), 50);
+}
+
+function closeSearch(e) {
+  if (!e || e.target === document.getElementById('searchOverlay')) {
+    document.getElementById('searchOverlay').classList.remove('open');
+    document.getElementById('searchInput').value = '';
+    document.getElementById('searchResults').innerHTML = '';
+  }
+}
+
+function doSearch(q) {
+  const res = document.getElementById('searchResults');
+  if (!q.trim()) { res.innerHTML = ''; return; }
+  const hits = posts.filter(p =>
+    p.title.toLowerCase().includes(q.toLowerCase()) ||
+    p.excerpt.toLowerCase().includes(q.toLowerCase()) ||
+    p.tags.some(t => t.includes(q.toLowerCase()))
+  );
+  if (!hits.length) {
+    res.innerHTML = `<div class="search-no">No results for "<strong>${q}</strong>"</div>`;
+    return;
+  }
+  res.innerHTML = hits.map(p => {
+    const cm = CAT_META[p.cat]||{};
+    return `<div class="search-result-item" onclick="closeSearch();openPost(${p.id})">
+      <h4>${p.title}</h4>
+      <p><span style="color:${cm.color};font-weight:600">${cm.label}</span> · ${fmtDate(p.date)}</p>
+    </div>`;
+  }).join('');
+}
+
+// ── HELPERS ──
+function fmtDate(d) {
+  if (!d) return '';
+  const dt = new Date(d + 'T00:00:00');
+  return dt.toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'});
+}
+
+function toast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2600);
+}
+
+// ── INIT ──
+render();
+</script>
+</body>
+</html>
